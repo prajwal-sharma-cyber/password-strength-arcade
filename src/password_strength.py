@@ -40,6 +40,27 @@ def score(pw):
         bits = max(0.0, round(bits - penalty, 1)); tips.extend(notes)
     label="Weak" if bits<40 else "Fair" if bits<60 else "Strong" if bits<80 else "Excellent"
     return {"entropy_bits":bits,"label":label,"crack_time":crack_time(bits),"tips":tips or ["Great — store it in a password manager, never reuse it."]}
+
+def passphrase_strength(pw):
+    """Diceware-style estimate for multi-word passphrases (local only).
+
+    A word chosen at random from a ~7,776-word list (5 dice) carries about
+    12.9 bits, so 4 random words is roughly 52 bits and 6 words about 77.
+    That maths only holds for randomly chosen words - a famous quote or
+    song lyric is far weaker, which the advice states plainly.
+    """
+    words = [w for w in re.split(r"[\s\-_]+", pw.strip()) if w]
+    if len(words) < 3:
+        return {"is_passphrase": False, "words": len(words),
+                "estimated_bits": 0.0,
+                "advice": "Not a passphrase yet - try 4-6 random words."}
+    bits = round(len(words) * math.log2(7776), 1)
+    advice = ("Random words only: quotes, lyrics and names are guessed early. "
+              "Add a word for about +13 bits each.")
+    if len(words) < 4:
+        advice = "Three words is a start - 4-6 random words is the sweet spot. " + advice
+    return {"is_passphrase": True, "words": len(words),
+            "estimated_bits": bits, "advice": advice}
 if __name__=="__main__":
     import sys,getpass
     pw=sys.argv[1] if len(sys.argv)>1 else getpass.getpass("Password (not stored): ")
